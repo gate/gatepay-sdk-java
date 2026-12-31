@@ -23,7 +23,10 @@ public class GatePayConfig {
     private Duration timeout;
     private String clientId;
     private Credential credential;
-
+    /**
+     * 仅用于本地/开发环境：跳过 TLS 证书链校验。生产环境必须保持 false（默认）。
+     */
+    private boolean insecureSkipTlsVerify;
 
     public GatePayConfig(String endPoint, long timeoutInSeconds, String clientId, Credential credential) {
         this.scheme = GatePayConstants.SCHEME_HTTPS;
@@ -72,5 +75,13 @@ public class GatePayConfig {
 
     public void setCredential(Credential credential) {
         this.credential = credential;
+    }
+
+    public boolean isInsecureSkipTlsVerify() {
+        return insecureSkipTlsVerify;
+    }
+
+    public void setInsecureSkipTlsVerify(boolean insecureSkipTlsVerify) {
+        this.insecureSkipTlsVerify = insecureSkipTlsVerify;
     }
 }
