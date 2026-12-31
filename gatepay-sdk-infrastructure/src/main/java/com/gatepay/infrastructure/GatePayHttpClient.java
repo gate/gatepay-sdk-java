@@ -41,42 +41,35 @@ public class GatePayHttpClient {
         this.httpClient = createHttpClient(gatePayConfig);
     }
 
-    /**
-     * 创建 HttpClient，支持 SSL 忽略验证（仅用于开发环境）
-     * @param gatePayConfig
-     * @return
-     */
     private HttpClient createHttpClient(GatePayConfig gatePayConfig) {
-        try {
-            // 创建信任所有证书的 TrustManager
-            TrustManager[] trustAllCerts = new TrustManager[]{
-                new X509TrustManager() {
-                    public X509Certificate[] getAcceptedIssuers() {
-                        return new X509Certificate[0];
-                    }
-                    public void checkClientTrusted(X509Certificate[] certs, String authType) {
-                    }
-                    public void checkServerTrusted(X509Certificate[] certs, String authType) {
-                    }
-                }
-            };
+        HttpClient.Builder builder = HttpClient.newBuilder()
+                .version(HttpClient.Version.HTTP_2)
+                .connectTimeout(gatePayConfig.getTimeout());
 
-            // 创建 SSLContext 并初始化
-            SSLContext sslContext = SSLContext.getInstance("TLS");
-            sslContext.init(null, trustAllCerts, new java.security.SecureRandom());
+        if (gatePayConfig.isInsecureSkipTlsVerify()) {
+            try {
+                TrustManager[] trustAllCerts = new TrustManager[]{
+                    new X509TrustManager() {
+                        public X509Certificate[] getAcceptedIssuers() {
+                            return new X509Certificate[0];
+                        }
 
-            return HttpClient.newBuilder()
-                    .version(HttpClient.Version.HTTP_2)
-                    .connectTimeout(gatePayConfig.getTimeout())
-                    .sslContext(sslContext)
-                    .build();
-        } catch (NoSuchAlgorithmException | KeyManagementException e) {
-            // 如果 SSL 配置失败，回退到默认配置
-            return HttpClient.newBuilder()
-                    .version(HttpClient.Version.HTTP_2)
-                    .connectTimeout(gatePayConfig.getTimeout())
-                    .build();
+                        public void checkClientTrusted(X509Certificate[] certs, String authType) {
+                        }
+
+                        public void checkServerTrusted(X509Certificate[] certs, String authType) {
+                        }
+                    }
+                };
+                SSLContext sslContext = SSLContext.getInstance("TLS");
+                sslContext.init(null, trustAllCerts, new java.security.SecureRandom());
+                builder.sslContext(sslContext);
+            } catch (NoSuchAlgorithmException | KeyManagementException e) {
+                throw new IllegalStateException("Failed to configure insecure TLS skip", e);
+            }
         }
+
+        return builder.build();
     }
 
     /**
